@@ -1,0 +1,9 @@
+streamlit
+langchain
+langchain-community
+langchain-openai
+langchain-pinecone
+pinecone-client
+pypdf
+python-dotenv
+langchain-text-splitters
