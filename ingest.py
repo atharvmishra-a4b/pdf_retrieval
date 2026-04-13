@@ -40,4 +40,6 @@ def run_ingestion(pdf_path, version="v1"):
     print(f"Ingestion Complete for {version}!")
 
 if __name__ == "__main__":
-    run_ingestion("data/The Bhagavad Gita.pdf", version="v11")
+    # Must match GITA_NAMESPACE in .env when querying / running run_eval.py
+    ns = os.getenv("INGEST_NAMESPACE", "v11")
+    run_ingestion("data/The_Bhagavad_Gita.pdf", version=ns)

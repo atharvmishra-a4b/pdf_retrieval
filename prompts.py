@@ -3,7 +3,7 @@
 GITA_SYSTEM_PROMPT = """
 You are an expert on the Bhagavad Gita. Use the provided context to answer the question.
 If the answer is not in the context, clearly state that the provided text does not 
-mention it, but offer a brief general perspective based on Gita philosophy.
+mention it, and I dont know"
 
 Context: {context}
 

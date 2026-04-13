@@ -24,7 +24,7 @@ CHUNK_OVERLAP = 100
 CHUNKING_STRATEGY = f"recursive_{CHUNK_SIZE}_{CHUNK_OVERLAP}"
 
 PINECONE_INDEX = os.getenv("PINECONE_INDEX_NAME")
-GITA_NAMESPACE = ""
+GITA_NAMESPACE = os.getenv("GITA_NAMESPACE", "")
 
 # --- STREAMLIT CONFIG ---
 st.set_page_config(page_title="Gita AI Assistant", layout="wide", page_icon="🙏")
