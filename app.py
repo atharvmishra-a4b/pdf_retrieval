@@ -33,7 +33,7 @@ st.set_page_config(page_title="Gita AI Assistant", layout="wide", page_icon="�
 @st.cache_resource
 def get_embeddings():
     return HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
+       model_name="BAAI/bge-large-en-v1.5"
     )
 
 embeddings = get_embeddings()
@@ -60,6 +60,12 @@ with st.sidebar:
     st.title("📂 Knowledge Base")
     mode = st.radio("Choose Mode:", ["Bhagavad Gita", "My Private PDF"])
     st.divider()
+
+    if st.button("🧹 Clear Chat"):
+        st.session_state.messages = []
+        st.session_state.clarification_done = False
+        st.session_state.pending_question = None
+        st.rerun()
 
     if mode == "My Private PDF":
         uploaded_file = st.file_uploader("Upload a private PDF", type="pdf")

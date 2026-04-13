@@ -25,7 +25,7 @@ def run_ingestion(pdf_path, version="v1"):
     # Modified: Using Google Gemini Embeddings
     # Make sure GOOGLE_API_KEY is in your .env file
     embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
+    model_name="BAAI/bge-large-en-v1.5"
     )
 
     print(f"Uploading to Pinecone namespace: {version}...")
