@@ -54,11 +54,11 @@ def main() -> int:
     from prompts import get_gita_prompt
     from eval_helper import evaluate_rag_response
 
-    namespace = os.getenv("GITA_NAMESPACE", "")
+    namespace = os.getenv("GITA_NAMESPACE", "v11")
     strategy_name = namespace if namespace else "default"
 
     embeddings = HuggingFaceEmbeddings(
-        model_name="sentence-transformers/all-MiniLM-L6-v2"
+        model_name="BAAI/bge-large-en-v1.5"
     )
     llm = ChatOpenAI(model="gpt-3.5-turbo", temperature=0)
 

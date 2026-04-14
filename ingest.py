@@ -42,4 +42,4 @@ def run_ingestion(pdf_path, version="v1"):
 if __name__ == "__main__":
     # Must match GITA_NAMESPACE in .env when querying / running run_eval.py
     ns = os.getenv("INGEST_NAMESPACE", "v11")
-    run_ingestion("data/The_Bhagavad_Gita.pdf", version=ns)
+    run_ingestion("data/GITA_BOOK.pdf", version=ns)

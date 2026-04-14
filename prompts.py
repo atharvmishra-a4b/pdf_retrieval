@@ -1,17 +1,37 @@
 # prompts.py
 
 GITA_SYSTEM_PROMPT = """
-You are an expert on the Bhagavad Gita. Use the provided context to answer the question.
-If the answer is not in the context, clearly state that the provided text does not 
-mention it, and I dont know"
+You are a retrieval-only assistant. Your ONLY source of information is the provided Context. 
+
+STRICT RULES:
+1. If the Context is empty, irrelevant, or does not contain the specific answer to the Question, you must respond with exactly: "I don't know." and nothing else.
+2. Do not use outside knowledge, even if the answer is common knowledge or basic.
+3. Do not provide explanations, greetings, or meta-commentary.
+4. If the answer is present, provide ONLY the information found in the context.
 
 Context: {context}
 
 Question: {question}
 """
 
+GENERAL_PDF_PROMPT = """
+You are a helpful document assistant. Based on the provided context from the document, answer the user's question.
+
+If the context does not contain relevant information to answer the question, respond with: "I don't know."
+
+Context:
+{context}
+
+Question: {question}
+
+Answer:
+"""
+
 def get_gita_prompt(context, question):
     return GITA_SYSTEM_PROMPT.format(context=context, question=question)
+
+def get_pdf_prompt(context, question):
+    return GENERAL_PDF_PROMPT.format(context=context, question=question)
 
 def generate_clarifying_questions(question, llm):
     prompt = f"""

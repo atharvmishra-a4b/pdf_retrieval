@@ -9,7 +9,7 @@ load_dotenv()
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 # --- Imports ---
-from prompts import get_gita_prompt, generate_clarifying_questions
+from prompts import get_gita_prompt, get_pdf_prompt, generate_clarifying_questions
 from eval_helper import evaluate_rag_response
 
 from langchain_community.document_loaders import PyPDFLoader
@@ -24,7 +24,7 @@ CHUNK_OVERLAP = 100
 CHUNKING_STRATEGY = f"recursive_{CHUNK_SIZE}_{CHUNK_OVERLAP}"
 
 PINECONE_INDEX = os.getenv("PINECONE_INDEX_NAME")
-GITA_NAMESPACE = os.getenv("GITA_NAMESPACE", "")
+GITA_NAMESPACE = os.getenv("GITA_NAMESPACE", "v11")
 
 # --- STREAMLIT CONFIG ---
 st.set_page_config(page_title="Gita AI Assistant", layout="wide", page_icon="🙏")
@@ -63,43 +63,52 @@ with st.sidebar:
 
     if st.button("🧹 Clear Chat"):
         st.session_state.messages = []
-        st.session_state.clarification_done = False
-        st.session_state.pending_question = None
         st.rerun()
 
     if mode == "My Private PDF":
-        uploaded_file = st.file_uploader("Upload a private PDF", type="pdf")
+        if not PINECONE_INDEX:
+            st.error("❌ PINECONE_INDEX_NAME not set in .env")
+        else:
+            uploaded_file = st.file_uploader("Upload a private PDF", type="pdf")
 
-        if uploaded_file and st.button("Process & Start New Chat"):
+            if uploaded_file and st.button("Process & Start New Chat"):
 
-            user_ns = f"user_{uuid.uuid4().hex[:8]}"
-            st.session_state.current_namespace = user_ns
-            st.session_state.messages = []
+                user_ns = f"user_{uuid.uuid4().hex[:8]}"
+                st.session_state.current_namespace = user_ns
+                st.session_state.messages = []
 
-            with st.spinner("Analyzing your document..."):
+                with st.spinner("Analyzing your document..."):
+                    try:
+                        # Save temp file
+                        with open("temp.pdf", "wb") as f:
+                            f.write(uploaded_file.getbuffer())
 
-                # Save temp file
-                with open("temp.pdf", "wb") as f:
-                    f.write(uploaded_file.getbuffer())
+                        # Load + chunk
+                        loader = PyPDFLoader("temp.pdf")
+                        text_splitter = RecursiveCharacterTextSplitter(
+                            chunk_size=CHUNK_SIZE,
+                            chunk_overlap=CHUNK_OVERLAP
+                        )
+                        docs = text_splitter.split_documents(loader.load())
 
-                # Load + chunk
-                loader = PyPDFLoader("temp.pdf")
-                text_splitter = RecursiveCharacterTextSplitter(
-                    chunk_size=CHUNK_SIZE,
-                    chunk_overlap=CHUNK_OVERLAP
-                )
-                docs = text_splitter.split_documents(loader.load())
+                        if not docs:
+                            st.error("❌ No text extracted from PDF")
+                        else:
+                            # Store in Pinecone
+                            PineconeVectorStore.from_documents(
+                                docs,
+                                embeddings,
+                                index_name=PINECONE_INDEX,
+                                namespace=user_ns
+                            )
 
-                # Store in Pinecone
-                PineconeVectorStore.from_documents(
-                    docs,
-                    embeddings,
-                    index_name=PINECONE_INDEX,
-                    namespace=user_ns
-                )
-
-                os.remove("temp.pdf")
-                st.success("✅ Private PDF Indexed Successfully!")
+                            st.success("✅ Private PDF Indexed Successfully!")
+                            st.rerun()
+                    except Exception as e:
+                        st.error(f"❌ Indexing failed: {str(e)}")
+                    finally:
+                        if os.path.exists("temp.pdf"):
+                            os.remove("temp.pdf")
 
 # --- NAMESPACE HANDLING ---
 if "current_namespace" not in st.session_state or mode == "Bhagavad Gita":
@@ -130,45 +139,18 @@ if prompt := st.chat_input("Ask a question..."):
     st.session_state.messages.append({"role": "user", "content": prompt})
     st.chat_message("user").markdown(prompt)
 
-    # Flags
-    if "clarification_done" not in st.session_state:
-        st.session_state.clarification_done = False
-
-    if "pending_question" not in st.session_state:
-        st.session_state.pending_question = None
-
     with st.chat_message("assistant"):
-
-        # --- CLARIFICATION FLOW (ONLY PRIVATE MODE) ---
-        if mode == "My Private PDF":
-
-            if not st.session_state.clarification_done:
-                questions = generate_clarifying_questions(prompt, llm)
-
-                if questions:
-                    st.session_state.clarification_done = True
-                    st.session_state.pending_question = prompt
-
-                    st.markdown("🤔 I need a bit more clarity:")
-                    for q in questions:
-                        st.markdown(f"- {q}")
-
-                    st.stop()
-
-            else:
-                prompt = f"""
-                Original question: {st.session_state.pending_question}
-                User clarification: {prompt}
-
-                Convert this into a precise query for document search.
-                """
-                st.session_state.clarification_done = False
 
         # --- RAG PIPELINE ---
         context_docs = retriever.invoke(prompt)
         context_text = "\n\n".join([doc.page_content for doc in context_docs])
 
-        formatted_prompt = get_gita_prompt(context_text, prompt)
+        # Use appropriate prompt based on mode
+        if mode == "My Private PDF":
+            formatted_prompt = get_pdf_prompt(context_text, prompt)
+        else:
+            formatted_prompt = get_gita_prompt(context_text, prompt)
+        
         response = llm.invoke(formatted_prompt)
 
         st.markdown(response.content)
